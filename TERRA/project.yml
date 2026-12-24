@@ -1,0 +1,45 @@
+name: TERRA
+options:
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    CURRENT_PROJECT_VERSION: 1
+    DEVELOPMENT_TEAM: "7R927F3U4V"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    MARKETING_VERSION: 1.0.0
+    SWIFT_VERSION: 5.0
+targets:
+  TERRA:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Sources/TERRA
+        excludes:
+          - Resources/Info.plist
+          - Resources/TERRA.entitlements
+          - Resources/AppIcon.md
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: Sources/TERRA/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Sources/TERRA/Resources/TERRA.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        PRODUCT_BUNDLE_IDENTIFIER: world.terraapp.TERRA
+        PRODUCT_NAME: TERRA
+  TERRATests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/TERRATests
+    dependencies:
+      - target: TERRA
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: world.terraapp.TERRA.tests
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TERRA.app/Contents/MacOS/TERRA"
