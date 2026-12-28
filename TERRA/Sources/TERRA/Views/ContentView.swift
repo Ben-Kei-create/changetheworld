@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var gameState: GameState
+    @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var a11y = AccessibilitySettings.shared
 
     var body: some View {
         ZStack {
@@ -33,14 +35,33 @@ struct ContentView: View {
                 CreditsView()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+
+            if let message = gameState.statusMessage {
+                VStack {
+                    Spacer()
+                    FeedbackBanner(text: message, tone: .warning)
+                        .padding(.bottom, 28)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                .onAppear {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                        if gameState.statusMessage == message {
+                            gameState.statusMessage = nil
+                        }
+                    }
+                }
+            }
         }
-        .animation(TerraAnimation.standard, value: gameState.currentScreen)
+        .animation(TerraAnimation.resolved(TerraAnimation.standard), value: gameState.currentScreen)
+        .animation(TerraAnimation.resolved(TerraAnimation.fast), value: gameState.statusMessage)
         .onChange(of: gameState.currentScreen) { _, newScreen in
             handleBGMTransition(for: newScreen)
         }
         .sheet(isPresented: $gameState.showAbout) {
             AboutView()
         }
+        .environment(\.locale, Locale(identifier: loc.resolvedCode))
+        .contrast(a11y.highContrastMode ? 1.12 : 1.0)
     }
 
     private func handleBGMTransition(for screen: AppScreen) {

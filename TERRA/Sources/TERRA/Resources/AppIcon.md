@@ -15,6 +15,11 @@ rendered with extreme minimalism. No borders, no pins, no text. Just the planet.
   - Shadow: Subtle dark crescent, lower-right
 - **No outlines.** No white borders. The sphere breathes on its own.
 
+## Installed asset
+
+Production icon: `AppIcon.appiconset/icon_512x512@2x.png` (1024×1024 opaque RGB).
+Smaller Mac sizes in the same folder are Lanczos downscales of that master.
+
 ## Sizes Required (Mac App Store)
 
 | Size | File |

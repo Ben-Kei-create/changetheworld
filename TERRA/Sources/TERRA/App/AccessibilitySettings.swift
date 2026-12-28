@@ -40,7 +40,13 @@ final class AccessibilitySettings: ObservableObject {
 
     func load() {
         guard let data = UserDefaults.standard.dictionary(forKey: key) else { return }
-        textSizeMultiplier  = data["textSize"]      as? CGFloat ?? 1.0
+        if let size = data["textSize"] as? Double {
+            textSizeMultiplier = CGFloat(size)
+        } else if let size = data["textSize"] as? CGFloat {
+            textSizeMultiplier = size
+        } else {
+            textSizeMultiplier = 1.0
+        }
         showReadingGuide    = data["readingGuide"]  as? Bool ?? false
         highContrastMode    = data["highContrast"]  as? Bool ?? false
         reducedMotion       = data["reducedMotion"] as? Bool ?? false
@@ -73,7 +79,7 @@ struct TerraText: View {
         case .heading:   base = 32
         }
         return .system(size: base * a11y.textSizeMultiplier,
-                       weight: style == .heading ? .light : .light,
+                       weight: a11y.highContrastMode ? .regular : .light,
                        design: style == .narrative || style == .heading ? .serif : .default)
     }
 

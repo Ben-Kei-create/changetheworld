@@ -1,28 +1,41 @@
 # TERRA — Stories of Our World（Mac） — 申請前チェック
 
-状態: 申請直前の準備まで（2026-12-24, Claude）。**このブランチはまだXcodeでビルドしていません。**
+状態: App Store 提出準備（品質向上・本番アイコン・審査項目の静的確認まで）。**このLinux環境ではXcodeビルドをしていません。**
 
-## このブランチで直したこと
-- Package.swift（SwiftPMの実行ファイル）のままでは Mac App Store 用にアーカイブできないため、XcodeGen の TERRA/project.yml で macOS アプリのターゲットを追加（Package.swift は残しています）
-- アプリアイコンが空だったので、仮アイコン（深い宇宙に地球）を16〜1024pxの全サイズで追加
-- Info.plist：Bundle ID とバージョンを設定値から取るように、暗号化申告 NO を追加、著作権表記を「TERRA Studio」から「Fumiaki Mogi」に
-- ブランチは一番新しい claude/pensive-fermat-gte652 を元にしています
+対象プラットフォーム: **macOS のみ**（iOSターゲットなし）
 
-## Xcodeでのビルド手順
-1. `git clone https://github.com/Ben-Kei-create/changetheworld.git && cd changetheworld && git checkout claude/submission-prep`（既にあるなら `git fetch && git checkout claude/submission-prep`）
-2. cd TERRA && xcodegen generate
-3. `open TERRA.xcodeproj`（TERRA フォルダ内） → 実機かシミュレータで起動確認
-4. 確認点：
-- 6人の物語が最初から最後まで進むか
-- 日本語・英語の切り替え
-- BGM・効果音ファイルが無いので無音で動く（落ちないこと）
-- Archive → Validate App で App Sandbox・アイコンの警告が出ないか
-5. Product > Archive → Distribute（バージョン 1.0.0 / ビルド 1、Bundle ID `world.terraapp.TERRA`）
+## このブランチで入れたこと
+- 本番アプリアイコン `terra_1024.png`（1024×1024 / RGB / アルファなし）を `AppIcon.appiconset` に配置し、macOS用の 16〜512pt（@1x/@2x）を生成
+- UI/UX とゲームフィールの品質向上（詳細はPR本文）
+- `PrivacyInfo.xcprivacy` に UserDefaults（`CA92.1`）を申告
+- 設定・About・ヘルプメニューからサポート / プライバシーポリシー（givetex.org）へ遷移
+- セーブデータを v2 で一括保存。旧 v1 セーブも読み込み可能
+- テストの人数前提を 7 人に修正
+- `AppStore_Metadata.md` を追加
+
+## Mac / Xcode での手順
+1. `git fetch && git checkout cursor/app-store-quality-up-1fd3`（マージ後は提出用ブランチ）
+2. `cd TERRA && xcodegen generate`
+3. `open TERRA.xcodeproj` → ターゲット TERRA → Signing で Team を確認（`7R927F3U4V` が入っています）
+4. My Mac で Run。確認点:
+   - 初回: スプラッシュ → オンボーディング → 「君はどこからきた？」→ メニュー
+   - 日本語 / English / Auto の切り替えでメニュー文言が変わること
+   - 世界地図から物語を最後まで進め、解放バナーとスコア加算が出ること
+   - 同じ物語の再プレイでスコアが二重加算されないこと
+   - 設定の文字サイズ・ハイコントラスト・Reduce Motion
+   - Settings の Support / Privacy Policy がブラウザで開くこと
+   - アプリ再起動後も完了物語・スコア・音声設定が残ること
+   - BGM/SFX ファイルは未同梱。無音でも落ちないこと
+5. Product > Archive → Validate App
+   - App Sandbox、アイコン、Privacy Manifest の警告がないか
+6. Distribute → App Store Connect
+   - Version 1.0.0 / Build 1
+   - Bundle ID `world.terraapp.TERRA`
+7. App Store Connect に `AppStore_Metadata.md` の文言、サポートURL、プライバシーURL、スクリーンショットを入れる
 
 ## 本人の作業として残っているもの
-- cd TERRA してから xcodegen generate
-- BGM・効果音（PHYSICAL_BLOCKERS.md の 3）を入れるか、無音で出すか決める
-- App Store Connect で macOS アプリ登録（Bundle ID world.terraapp.TERRA。自分の命名に揃えるなら com.fumiakiMogi777.TERRA に変更）
-- プライバシーURL：GiveTeX の /apps/terra/ が既にあるので、そのページの /privacy/ を使う
-- 価格 9.99 の設定、Mac用スクリーンショット
-- アイコンは仮
+- Mac 上での Xcode ビルド、実機確認、Archive / Validate
+- スクリーンショット撮影（`MARKETING/screenshot_brief_for_local_agent.md`）
+- App Store Connect の価格設定（GiveTex掲載は無料予定）
+- 必要なら BGM / 効果音ファイルの追加（無くても動作する）
+- 証明書・プロビジョニング（Team 設定）

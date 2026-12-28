@@ -17,7 +17,8 @@ let package = Package(
             path: "Sources/TERRA",
             exclude: [
                 "Resources/Info.plist",
-                "Resources/TERRA.entitlements"
+                "Resources/TERRA.entitlements",
+                "Resources/AppIcon.md"
             ],
             resources: [
                 .process("Resources")

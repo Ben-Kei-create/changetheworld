@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ImpactReportView: View {
     @EnvironmentObject var gameState: GameState
+    @ObservedObject private var loc = LocalizationManager.shared
 
     var body: some View {
         ZStack {
@@ -11,22 +12,25 @@ struct ImpactReportView: View {
             VStack(spacing: 0) {
                 // Header
                 HStack {
-                    Button(action: { gameState.currentScreen = .mainMenu }) {
+                    Button(action: {
+                        GameFeel.tap()
+                        gameState.currentScreen = .mainMenu
+                    }) {
                         HStack(spacing: 8) {
                             Image(systemName: "chevron.left")
-                            Text("Back")
+                            Text(loc.t("settings.back"))
                         }
-                        .font(.system(size: 13, weight: .light))
-                        .foregroundColor(.white.opacity(0.5))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white.opacity(0.82))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TerraPressStyle())
 
                     Spacer()
 
-                    Text("OUR COLLECTIVE IMPACT")
-                        .font(.system(size: 14, weight: .light))
-                        .tracking(4)
-                        .foregroundColor(.white.opacity(0.5))
+                    Text(loc.t("impact.title"))
+                        .font(.system(size: 14, weight: .medium))
+                        .tracking(3)
+                        .foregroundColor(.white.opacity(0.78))
 
                     Spacer()
                     Color.clear.frame(width: 60)
@@ -38,12 +42,12 @@ struct ImpactReportView: View {
                     VStack(spacing: 48) {
                         // Headline
                         VStack(spacing: 12) {
-                            Text("Every story matters.")
+                            Text(loc.t("impact.headline"))
                                 .font(.system(size: 36, weight: .ultraLight, design: .serif))
                                 .foregroundColor(.white)
-                            Text("These numbers reflect real-world context for each challenge TERRA explores.")
-                                .font(.system(size: 15, weight: .light))
-                                .foregroundColor(.white.opacity(0.5))
+                            Text(loc.t("impact.subhead"))
+                                .font(.system(size: 15, weight: .regular))
+                                .foregroundColor(.white.opacity(0.75))
                                 .multilineTextAlignment(.center)
                         }
                         .padding(.top, 20)
@@ -55,10 +59,10 @@ struct ImpactReportView: View {
 
                         // World data section
                         VStack(alignment: .leading, spacing: 24) {
-                            Text("THE REAL NUMBERS")
+                            Text(loc.t("impact.real_numbers"))
                                 .font(.system(size: 11, weight: .semibold))
                                 .tracking(4)
-                                .foregroundColor(.white.opacity(0.4))
+                                .foregroundColor(.white.opacity(0.62))
 
                             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 20) {
                                 WorldStatCard(
@@ -133,15 +137,15 @@ struct PlayerStatsCard: View {
             Spacer()
 
             VStack(spacing: 16) {
-                Text("YOUR JOURNEY SO FAR")
+                Text(LocalizationManager.shared.t("impact.player_stats"))
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(4)
-                    .foregroundColor(.white.opacity(0.4))
+                    .foregroundColor(.white.opacity(0.62))
 
                 HStack(spacing: 60) {
-                    StatPill(value: "\(gameState.worldData.storiesCompleted)", label: "Stories\nCompleted")
-                    StatPill(value: "\(gameState.totalImpactScore)", label: "Impact\nPoints")
-                    StatPill(value: "\(gameState.characters.filter { $0.isUnlocked }.count)", label: "Characters\nUnlocked")
+                    StatPill(value: "\(gameState.worldData.storiesCompleted)", label: LocalizationManager.shared.t("impact.stories_completed"))
+                    StatPill(value: "\(gameState.totalImpactScore)", label: LocalizationManager.shared.t("impact.impact_points"))
+                    StatPill(value: "\(gameState.characters.filter { $0.isUnlocked }.count)", label: LocalizationManager.shared.t("impact.characters_unlocked"))
                 }
             }
             .padding(40)
@@ -197,10 +201,10 @@ struct WorldStatCard: View {
                     .foregroundColor(color)
                 Text(label)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundColor(.white.opacity(0.9))
                 Text(context)
-                    .font(.system(size: 11, weight: .light))
-                    .foregroundColor(.white.opacity(0.4))
+                    .font(.system(size: 11, weight: .regular))
+                    .foregroundColor(.white.opacity(0.68))
                     .lineSpacing(3)
             }
         }
@@ -218,26 +222,25 @@ struct WorldStatCard: View {
 struct ImpactCTASection: View {
     var body: some View {
         VStack(spacing: 20) {
-            Text("REAL ACTION, REAL WORLD")
+            Text(LocalizationManager.shared.t("impact.cta_title"))
                 .font(.system(size: 11, weight: .semibold))
                 .tracking(4)
-                .foregroundColor(.white.opacity(0.4))
+                .foregroundColor(.white.opacity(0.62))
 
-            Text("TERRA explores real issues. These organizations are on the frontlines.")
-                .font(.system(size: 15, weight: .light))
-                .foregroundColor(.white.opacity(0.6))
+            Text(LocalizationManager.shared.t("impact.cta_body"))
+                .font(.system(size: 15, weight: .regular))
+                .foregroundColor(.white.opacity(0.78))
                 .multilineTextAlignment(.center)
 
             HStack(spacing: 16) {
-                CTAOrgButton(name: "Solar Sister", focus: "Solar energy access in Africa", color: ChallengeType.climate.color)
-                CTAOrgButton(name: "Ocean Conservancy", focus: "Ocean plastic research & cleanup", color: ChallengeType.pollution.color)
-                CTAOrgButton(name: "Amazon Watch", focus: "Indigenous land rights", color: ChallengeType.deforestation.color)
+                CTAOrgButton(name: "Solar Sister", focus: "Solar energy access in Africa", color: ChallengeType.climate.color, url: TerraLinks.solarSister)
+                CTAOrgButton(name: "Ocean Conservancy", focus: "Ocean plastic research & cleanup", color: ChallengeType.pollution.color, url: TerraLinks.oceanConservancy)
+                CTAOrgButton(name: "Amazon Watch", focus: "Indigenous land rights", color: ChallengeType.deforestation.color, url: TerraLinks.amazonWatch)
             }
 
-            Text("Learn about these organizations at terraapp.world/impact")
-                .font(.system(size: 11, weight: .light))
-                .foregroundColor(.white.opacity(0.25))
-                .italic()
+            Text(LocalizationManager.shared.t("impact.cta_note"))
+                .font(.system(size: 12, weight: .regular))
+                .foregroundColor(.white.opacity(0.58))
         }
         .padding(32)
         .background(Color.white.opacity(0.03))
@@ -249,24 +252,34 @@ struct CTAOrgButton: View {
     let name: String
     let focus: String
     let color: Color
+    let url: URL
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(name)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(color)
-            Text(focus)
-                .font(.system(size: 12, weight: .light))
-                .foregroundColor(.white.opacity(0.5))
-                .lineSpacing(3)
+        Button(action: { TerraLinks.open(url) }) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(name)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(color)
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(color.opacity(0.9))
+                }
+                Text(focus)
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundColor(.white.opacity(0.72))
+                    .lineSpacing(3)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(color.opacity(0.1))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(color.opacity(0.28), lineWidth: 1)
+            )
+            .cornerRadius(8)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(color.opacity(0.08))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(color.opacity(0.2), lineWidth: 1)
-        )
-        .cornerRadius(8)
+        .buttonStyle(TerraPressStyle())
     }
 }

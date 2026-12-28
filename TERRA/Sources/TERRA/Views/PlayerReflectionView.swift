@@ -7,6 +7,7 @@ import SwiftUI
 
 struct PlayerReflectionView: View {
     @EnvironmentObject var gameState: GameState
+    @ObservedObject private var loc = LocalizationManager.shared
     @State private var selectedStance: ReflectionStance?
     @State private var writtenThought: String = ""
     @State private var phase: ReflectionPhase = .intro
@@ -38,7 +39,9 @@ struct PlayerReflectionView: View {
             .opacity(opacity)
         }
         .onAppear {
-            withAnimation(.easeIn(duration: 1.2)) { opacity = 1.0 }
+            selectedStance = gameState.playerReflectionStance
+            writtenThought = gameState.playerReflectionThought
+            withAnimation(TerraAnimation.resolved(.easeIn(duration: 1.2))) { opacity = 1.0 }
         }
     }
 
@@ -49,12 +52,12 @@ struct PlayerReflectionView: View {
             Spacer()
 
             VStack(spacing: 20) {
-                Text("You have heard seven stories.")
+                Text(loc.t("reflect.heard"))
                     .font(.system(size: 32, weight: .light, design: .serif))
                     .foregroundColor(Color(white: 0.1))
                     .multilineTextAlignment(.center)
 
-                Text("From Senegal to Sweden.\nFrom 16 to 72.\nFrom a tent to a tokyo storage room.")
+                Text(loc.t("reflect.from_to"))
                     .font(.system(size: 17, weight: .light, design: .serif))
                     .foregroundColor(Color(white: 0.4))
                     .multilineTextAlignment(.center)
@@ -65,7 +68,7 @@ struct PlayerReflectionView: View {
                 .fill(Color(white: 0.8))
                 .frame(width: 1, height: 60)
 
-            Text("Now it is your turn.")
+            Text(loc.t("reflect.now_your_turn"))
                 .font(.system(size: 20, weight: .light, design: .serif))
                 .foregroundColor(Color(white: 0.25))
                 .italic()
@@ -79,7 +82,7 @@ struct PlayerReflectionView: View {
                     withAnimation(.easeIn(duration: 0.8)) { opacity = 1.0 }
                 }
             }) {
-                Text("I'm ready")
+                Text(loc.t("reflect.ready"))
                     .font(.system(size: 14, weight: .medium))
                     .tracking(3)
                     .foregroundColor(Color(white: 0.3))
@@ -89,7 +92,7 @@ struct PlayerReflectionView: View {
                             .stroke(Color(white: 0.7), lineWidth: 1)
                     )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TerraPressStyle())
             .padding(.bottom, 60)
         }
     }
@@ -101,11 +104,11 @@ struct PlayerReflectionView: View {
             Spacer()
 
             VStack(spacing: 32) {
-                Text("After all of this —")
+                Text(loc.t("reflect.after_all"))
                     .font(.system(size: 18, weight: .light, design: .serif))
                     .foregroundColor(Color(white: 0.5))
 
-                Text("What do\nyou think?")
+                Text(loc.t("reflect.what_think"))
                     .font(.system(size: 52, weight: .light, design: .serif))
                     .foregroundColor(Color(white: 0.1))
                     .multilineTextAlignment(.center)
@@ -119,7 +122,7 @@ struct PlayerReflectionView: View {
                         withAnimation(.spring(duration: 0.3)) {
                             selectedStance = stance
                         }
-                        SoundManager.shared.playSFX(.choiceSelect)
+                        GameFeel.select()
                     }
                 }
             }
@@ -133,7 +136,7 @@ struct PlayerReflectionView: View {
                         withAnimation(.easeIn(duration: 0.8)) { opacity = 1.0 }
                     }
                 }) {
-                    Text("Continue")
+                    Text(loc.t("story.continue"))
                         .font(.system(size: 14, weight: .medium))
                         .tracking(2)
                         .foregroundColor(.white)
@@ -141,7 +144,7 @@ struct PlayerReflectionView: View {
                         .background(Color(white: 0.15))
                         .cornerRadius(3)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TerraPressStyle())
                 .transition(.opacity)
             }
 
@@ -156,11 +159,11 @@ struct PlayerReflectionView: View {
             Spacer()
 
             VStack(spacing: 16) {
-                Text("Is there something you want to remember?")
+                Text(loc.t("reflect.remember_prompt"))
                     .font(.system(size: 22, weight: .light, design: .serif))
                     .foregroundColor(Color(white: 0.2))
 
-                Text("Write it here. It stays only on your device.")
+                Text(loc.t("reflect.remember_note"))
                     .font(.system(size: 14, weight: .light))
                     .foregroundColor(Color(white: 0.5))
             }
@@ -168,7 +171,7 @@ struct PlayerReflectionView: View {
             // Text area
             ZStack(alignment: .topLeading) {
                 if writtenThought.isEmpty {
-                    Text("A thought. A name. A question you're still holding.")
+                    Text(loc.t("reflect.placeholder"))
                         .font(.system(size: 15, weight: .light, design: .serif))
                         .foregroundColor(Color(white: 0.65))
                         .padding(.top, 12)
@@ -193,15 +196,15 @@ struct PlayerReflectionView: View {
             .frame(maxWidth: 560)
 
             HStack(spacing: 20) {
-                Button("Skip") {
+                Button(loc.t("reflect.skip")) {
                     advance()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TerraPressStyle())
                 .font(.system(size: 13, weight: .light))
                 .foregroundColor(Color(white: 0.5))
 
                 Button(action: advance) {
-                    Text("Save & Continue")
+                    Text(loc.t("reflect.save_continue"))
                         .font(.system(size: 14, weight: .medium))
                         .tracking(1)
                         .foregroundColor(.white)
@@ -209,7 +212,7 @@ struct PlayerReflectionView: View {
                         .background(Color(white: 0.15))
                         .cornerRadius(3)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TerraPressStyle())
             }
 
             Spacer()
@@ -230,7 +233,7 @@ struct PlayerReflectionView: View {
                 // Mirror: show player's opening answer
                 if let origin = playerOrigin, !origin.isEmpty {
                     VStack(spacing: 12) {
-                        Text("At the beginning, you wrote:")
+                        Text(loc.t("reflect.opening_echo"))
                             .font(.system(size: 12, weight: .light))
                             .foregroundColor(Color(white: 0.5))
                             .tracking(1)
@@ -280,7 +283,7 @@ struct PlayerReflectionView: View {
                 .fill(Color(white: 0.85))
                 .frame(width: 40, height: 1)
 
-            Text("Thank you for being here.")
+            Text(loc.t("reflect.thank_you"))
                 .font(.system(size: 16, weight: .light, design: .serif))
                 .foregroundColor(Color(white: 0.4))
 
@@ -291,7 +294,7 @@ struct PlayerReflectionView: View {
                     gameState.currentScreen = .mainMenu
                 }
             }) {
-                Text("Return")
+                Text(loc.t("reflect.return"))
                     .font(.system(size: 14, weight: .light))
                     .tracking(3)
                     .foregroundColor(Color(white: 0.4))
@@ -301,13 +304,15 @@ struct PlayerReflectionView: View {
                             .stroke(Color(white: 0.75), lineWidth: 1)
                     )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TerraPressStyle())
 
             Spacer()
         }
     }
 
     private func advance() {
+        gameState.saveReflection(stance: selectedStance, thought: writtenThought)
+        GameFeel.tap()
         withAnimation(.easeInOut(duration: 0.5)) { opacity = 0 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             phase = .closing
@@ -325,6 +330,22 @@ enum ReflectionStance: String, CaseIterable, Codable {
     case connected     = "I feel less alone in the world."
     case changed       = "Something in how I see things has shifted."
     case stillThinking = "I'm still thinking. I don't have words yet."
+
+    @MainActor
+    var localizedLabel: String {
+        LocalizationManager.shared.t("reflect.stance.\(rawValueKey)")
+    }
+
+    var rawValueKey: String {
+        switch self {
+        case .hopeful: return "hopeful"
+        case .determined: return "determined"
+        case .overwhelmed: return "overwhelmed"
+        case .connected: return "connected"
+        case .changed: return "changed"
+        case .stillThinking: return "stillThinking"
+        }
+    }
 
     var closingMessage: String {
         switch self {
@@ -364,7 +385,7 @@ struct StanceButton: View {
                             .stroke(Color(white: isSelected ? 0.15 : 0.65), lineWidth: 1)
                     )
 
-                Text(stance.rawValue)
+                Text(stance.localizedLabel)
                     .font(.system(size: 14, weight: isSelected ? .medium : .light, design: .serif))
                     .foregroundColor(Color(white: isSelected ? 0.1 : 0.45))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -380,7 +401,7 @@ struct StanceButton: View {
                     .stroke(Color(white: isSelected ? 0.7 : (isHovered ? 0.82 : 0.9)), lineWidth: 1)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TerraPressStyle())
         .onHover { isHovered = $0 }
         .animation(.easeInOut(duration: 0.15), value: isSelected)
         .animation(.easeInOut(duration: 0.15), value: isHovered)
