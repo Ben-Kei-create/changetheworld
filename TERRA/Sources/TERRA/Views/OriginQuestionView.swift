@@ -10,6 +10,7 @@ import SwiftUI
 // — ???のアイデア、スプリント7
 
 struct OriginQuestionView: View {
+    @ObservedObject private var loc = LocalizationManager.shared
     @Binding var isComplete: Bool
     @State private var answer: String = ""
     @State private var phase: Phase = .arrival
@@ -54,7 +55,7 @@ struct OriginQuestionView: View {
     // MARK: - Phases
 
     private var arrivalText: some View {
-        Text("Before you enter.")
+        Text(loc.t("origin.before_you_enter"))
             .font(.system(size: 28, weight: .ultraLight, design: .serif))
             .foregroundColor(.white.opacity(0.6))
             .tracking(2)
@@ -62,7 +63,7 @@ struct OriginQuestionView: View {
 
     private var questionText: some View {
         VStack(spacing: 0) {
-            Text("Where did you come from?")
+            Text(loc.t("origin.question"))
                 .font(.system(size: 42, weight: .ultraLight, design: .serif))
                 .foregroundColor(.white)
                 .multilineTextAlignment(.center)
@@ -71,7 +72,7 @@ struct OriginQuestionView: View {
 
     private var inputArea: some View {
         VStack(spacing: 48) {
-            Text("Where did you come from?")
+            Text(loc.t("origin.question"))
                 .font(.system(size: 32, weight: .ultraLight, design: .serif))
                 .foregroundColor(.white.opacity(0.7))
 
@@ -80,7 +81,7 @@ struct OriginQuestionView: View {
                 ZStack(alignment: .leading) {
                     if answer.isEmpty {
                         HStack(spacing: 0) {
-                            Text("A place. A person. A moment.")
+                            Text(loc.t("origin.placeholder"))
                                 .font(.system(size: 18, weight: .ultraLight, design: .serif))
                                 .foregroundColor(.white.opacity(0.2))
                                 .italic()
@@ -115,29 +116,29 @@ struct OriginQuestionView: View {
 
             // Actions
             HStack(spacing: 24) {
-                Button("Skip — I'd rather not say") {
+                Button(loc.t("origin.skip")) {
                     saveAndComplete(answer: nil)
                 }
-                .buttonStyle(.plain)
-                .font(.system(size: 12, weight: .light))
-                .foregroundColor(.white.opacity(0.2))
+                .buttonStyle(TerraPressStyle())
+                .font(.system(size: 12, weight: .regular))
+                .foregroundColor(.white.opacity(0.55))
 
                 if !answer.isEmpty {
                     Button(action: advance) {
-                        Text("Enter the world  →")
-                            .font(.system(size: 14, weight: .light))
+                        Text(loc.t("origin.enter"))
+                            .font(.system(size: 14, weight: .medium))
                             .tracking(2)
-                            .foregroundColor(.white.opacity(0.7))
+                            .foregroundColor(.white.opacity(0.88))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TerraPressStyle())
                     .transition(.opacity)
                     .animation(TerraAnimation.standard, value: answer.isEmpty)
                 }
             }
 
-            Text("No one else will see this.")
-                .font(.system(size: 11, weight: .ultraLight))
-                .foregroundColor(.white.opacity(0.15))
+            Text(loc.t("origin.private"))
+                .font(.system(size: 12, weight: .regular))
+                .foregroundColor(.white.opacity(0.5))
                 .tracking(1)
         }
         .padding(.horizontal, 80)
@@ -155,9 +156,9 @@ struct OriginQuestionView: View {
                     .frame(maxWidth: 500)
             }
 
-            Text("You'll see this again, at the end.")
-                .font(.system(size: 13, weight: .ultraLight))
-                .foregroundColor(.white.opacity(0.3))
+            Text(loc.t("origin.echo"))
+                .font(.system(size: 13, weight: .regular))
+                .foregroundColor(.white.opacity(0.55))
                 .tracking(1)
         }
     }
@@ -176,7 +177,7 @@ struct OriginQuestionView: View {
     }
 
     private func advance() {
-        SoundManager.shared.playSFX(.pageTransition)
+        GameFeel.transition()
         transition(to: .ready)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
             saveAndComplete(answer: answer.isEmpty ? nil : answer)

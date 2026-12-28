@@ -2,6 +2,8 @@ import SwiftUI
 
 struct MainMenuView: View {
     @EnvironmentObject var gameState: GameState
+    @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var a11y = AccessibilitySettings.shared
     @State private var animateGlobe = false
     @State private var showSubtitle = false
     @State private var showButtons = false
@@ -38,8 +40,9 @@ struct MainMenuView: View {
                                 lineWidth: 1
                             )
                             .frame(width: CGFloat(220 + i * 40), height: CGFloat(220 + i * 40))
-                            .scaleEffect(animateGlobe ? 1.05 : 0.95)
+                            .scaleEffect(animateGlobe && !a11y.reducedMotion ? 1.05 : 0.95)
                             .animation(
+                                a11y.reducedMotion ? nil :
                                 .easeInOut(duration: 3.0 + Double(i) * 0.5)
                                     .repeatForever(autoreverses: true),
                                 value: animateGlobe
@@ -83,8 +86,9 @@ struct MainMenuView: View {
                             )
                             .frame(width: 200, height: 200)
                     }
-                    .rotationEffect(.degrees(animateGlobe ? 360 : 0))
+                    .rotationEffect(.degrees(animateGlobe && !a11y.reducedMotion ? 360 : 0))
                     .animation(
+                        a11y.reducedMotion ? nil :
                         .linear(duration: 60).repeatForever(autoreverses: false),
                         value: animateGlobe
                     )
@@ -108,9 +112,9 @@ struct MainMenuView: View {
                         )
                         .tracking(20)
 
-                    Text("Stories of Our World")
-                        .font(.system(size: 18, weight: .light, design: .serif))
-                        .foregroundColor(Color(red: 0.6, green: 0.8, blue: 1.0))
+                    Text(loc.t("app.tagline"))
+                        .font(.system(size: 18, weight: .regular, design: .serif))
+                        .foregroundColor(Color(red: 0.7, green: 0.88, blue: 1.0))
                         .tracking(6)
                         .opacity(showSubtitle ? 1 : 0)
                 }
@@ -118,25 +122,34 @@ struct MainMenuView: View {
 
                 // Buttons
                 VStack(spacing: 16) {
-                    MenuButton(title: "Begin Journey", style: .primary) {
+                    MenuButton(title: loc.t("menu.begin"), style: .primary) {
+                        GameFeel.transition()
                         gameState.currentScreen = .worldMap
                     }
 
                     if gameState.worldData.storiesCompleted > 0 {
-                        MenuButton(title: "Continue", style: .secondary) {
-                            gameState.currentScreen = .worldMap
+                        MenuButton(title: loc.t("menu.continue"), style: .secondary) {
+                            GameFeel.transition()
+                            if let next = gameState.nextPlayableCharacter, !gameState.isCompleted(next) {
+                                gameState.selectCharacter(next)
+                            } else {
+                                gameState.currentScreen = .worldMap
+                            }
                         }
                     }
 
-                    MenuButton(title: "Our Impact", style: .ghost) {
+                    MenuButton(title: loc.t("menu.impact"), style: .ghost) {
+                        GameFeel.tap()
                         gameState.currentScreen = .impactReport
                     }
 
-                    MenuButton(title: "Settings", style: .ghost) {
+                    MenuButton(title: loc.t("menu.settings"), style: .ghost) {
+                        GameFeel.tap()
                         gameState.currentScreen = .settings
                     }
 
-                    MenuButton(title: "Credits", style: .ghost) {
+                    MenuButton(title: loc.t("menu.credits"), style: .ghost) {
+                        GameFeel.tap()
                         gameState.currentScreen = .credits
                     }
                 }
@@ -151,10 +164,10 @@ struct MainMenuView: View {
 
                 // Footer
                 HStack {
-                    Text("v1.0  ·  Stories from 7 characters  ·  Real data, real change")
-                        .font(.system(size: 11, weight: .light))
-                        .foregroundColor(Color.white.opacity(0.3))
-                        .tracking(2)
+                    Text(loc.t("menu.version_footer"))
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundColor(Color.white.opacity(0.58))
+                        .tracking(1.4)
                 }
                 .padding(.bottom, 20)
             }
@@ -177,26 +190,31 @@ struct MainMenuView: View {
 // MARK: - Supporting Views
 
 struct StarFieldView: View {
-    let stars: [(x: Double, y: Double, size: Double, opacity: Double)] = {
-        (0..<150).map { _ in
+    static let stars: [(x: Double, y: Double, size: Double, opacity: Double)] = {
+        var seed: UInt64 = 0x5445525241
+        func next() -> Double {
+            seed = seed &* 6364136223846793005 &+ 1
+            return Double(seed % 10_000) / 10_000.0
+        }
+        return (0..<150).map { _ in
             (
-                x: Double.random(in: 0...1),
-                y: Double.random(in: 0...1),
-                size: Double.random(in: 0.5...2.5),
-                opacity: Double.random(in: 0.2...0.9)
+                x: next(),
+                y: next(),
+                size: 0.5 + next() * 2.0,
+                opacity: 0.25 + next() * 0.7
             )
         }
     }()
 
     var body: some View {
         GeometryReader { geo in
-            ForEach(0..<stars.count, id: \.self) { i in
+            ForEach(0..<Self.stars.count, id: \.self) { i in
                 Circle()
-                    .fill(Color.white.opacity(stars[i].opacity))
-                    .frame(width: stars[i].size, height: stars[i].size)
+                    .fill(Color.white.opacity(Self.stars[i].opacity))
+                    .frame(width: Self.stars[i].size, height: Self.stars[i].size)
                     .position(
-                        x: geo.size.width * stars[i].x,
-                        y: geo.size.height * stars[i].y
+                        x: geo.size.width * Self.stars[i].x,
+                        y: geo.size.height * Self.stars[i].y
                     )
             }
         }
@@ -305,7 +323,7 @@ struct MenuButton: View {
                 )
                 .cornerRadius(4)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TerraPressStyle())
         .scaleEffect(isHovered ? 1.02 : 1.0)
         .animation(.spring(duration: 0.2), value: isHovered)
         .onHover { isHovered = $0 }
@@ -315,7 +333,7 @@ struct MenuButton: View {
         switch style {
         case .primary: return .black
         case .secondary: return .white
-        case .ghost: return Color(red: 0.6, green: 0.8, blue: 1.0)
+        case .ghost: return Color(red: 0.72, green: 0.88, blue: 1.0)
         }
     }
 
@@ -341,7 +359,7 @@ struct MenuButton: View {
         switch style {
         case .primary: return Color.clear
         case .secondary: return Color.white.opacity(0.3)
-        case .ghost: return Color(red: 0.3, green: 0.5, blue: 0.8).opacity(isHovered ? 0.6 : 0.3)
+        case .ghost: return Color(red: 0.45, green: 0.68, blue: 0.95).opacity(isHovered ? 0.85 : 0.5)
         }
     }
 }

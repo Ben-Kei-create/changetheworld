@@ -18,15 +18,16 @@ enum TerraColor {
 
     // Text
     static let textPrimary    = Color.white
-    static let textSecondary  = Color.white.opacity(0.65)
-    static let textTertiary   = Color.white.opacity(0.35)
-    static let textAccent     = Color(red: 0.55, green: 0.85, blue: 1.0)
+    static let textSecondary  = Color.white.opacity(0.82)
+    static let textTertiary   = Color.white.opacity(0.58)
+    static let textAccent     = Color(red: 0.62, green: 0.88, blue: 1.0)
 
     // Surface
-    static let surfaceCard    = Color.white.opacity(0.04)
-    static let surfaceBorder  = Color.white.opacity(0.08)
-    static let surfaceHover   = Color.white.opacity(0.08)
-    static let overlayDark    = Color.black.opacity(0.5)
+    static let surfaceCard    = Color.white.opacity(0.07)
+    static let surfaceBorder  = Color.white.opacity(0.16)
+    static let surfaceHover   = Color.white.opacity(0.12)
+    static let overlayDark    = Color.black.opacity(0.55)
+    static let hudBar         = Color.black.opacity(0.48)
 }
 
 enum TerraFont {
@@ -74,6 +75,11 @@ enum TerraAnimation {
     static let slow     = Animation.easeInOut(duration: 0.8)
     static let spring   = Animation.spring(response: 0.4, dampingFraction: 0.75)
     static let reveal   = Animation.easeIn(duration: 0.6)
+
+    @MainActor
+    static func resolved(_ animation: Animation) -> Animation {
+        AccessibilitySettings.shared.reducedMotion ? .linear(duration: 0.01) : animation
+    }
 }
 
 // MARK: - View Modifiers

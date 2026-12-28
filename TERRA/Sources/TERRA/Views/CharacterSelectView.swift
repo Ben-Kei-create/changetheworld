@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CharacterSelectView: View {
     @EnvironmentObject var gameState: GameState
+    @ObservedObject private var loc = LocalizationManager.shared
 
     let columns = [
         GridItem(.flexible(), spacing: 20),
@@ -16,22 +17,25 @@ struct CharacterSelectView: View {
 
             VStack(spacing: 0) {
                 HStack {
-                    Button(action: { gameState.currentScreen = .worldMap }) {
+                    Button(action: {
+                        GameFeel.tap()
+                        gameState.currentScreen = .worldMap
+                    }) {
                         HStack(spacing: 8) {
                             Image(systemName: "chevron.left")
-                            Text("World Map")
+                            Text(loc.t("character_select.back"))
                         }
-                        .font(.system(size: 13, weight: .light))
-                        .foregroundColor(.white.opacity(0.5))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white.opacity(0.82))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TerraPressStyle())
 
                     Spacer()
 
-                    Text("ALL STORIES")
-                        .font(.system(size: 14, weight: .light))
+                    Text(loc.t("worldmap.all_stories"))
+                        .font(.system(size: 14, weight: .medium))
                         .tracking(4)
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(.white.opacity(0.78))
 
                     Spacer()
                     Color.clear.frame(width: 80)
@@ -42,9 +46,15 @@ struct CharacterSelectView: View {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 20) {
                         ForEach(gameState.characters) { character in
-                            CharacterCard(character: character) {
+                            CharacterCard(
+                                character: character,
+                                isCompleted: gameState.isCompleted(character)
+                            ) {
                                 if character.isUnlocked {
                                     gameState.selectCharacter(character)
+                                } else {
+                                    gameState.statusMessage = loc.t("character.locked")
+                                    GameFeel.locked()
                                 }
                             }
                         }
@@ -58,7 +68,9 @@ struct CharacterSelectView: View {
 
 struct CharacterCard: View {
     let character: Character
+    var isCompleted: Bool = false
     let action: () -> Void
+    @ObservedObject private var loc = LocalizationManager.shared
     @State private var isHovered = false
 
     var body: some View {
@@ -88,7 +100,10 @@ struct CharacterCard: View {
                         Spacer()
                         if !character.isUnlocked {
                             Image(systemName: "lock.fill")
-                                .foregroundColor(.white.opacity(0.3))
+                                .foregroundColor(.white.opacity(0.55))
+                        } else if isCompleted {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundColor(TerraColor.earthGreenSoft)
                         }
                     }
                     .padding(16)
@@ -99,14 +114,14 @@ struct CharacterCard: View {
                     HStack {
                         Text(character.origin)
                         Text("·")
-                        Text("Age \(character.age)")
+                        Text("\(loc.t("character.age")) \(character.age)")
                     }
                     .font(.system(size: 12, weight: .light))
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(.white.opacity(0.7))
 
                     Text(character.backstory)
-                        .font(.system(size: 12, weight: .light))
-                        .foregroundColor(.white.opacity(0.6))
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundColor(.white.opacity(0.78))
                         .lineLimit(3)
                         .lineSpacing(3)
 
@@ -132,7 +147,7 @@ struct CharacterCard: View {
                     )
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TerraPressStyle())
         .scaleEffect(isHovered && character.isUnlocked ? 1.02 : 1.0)
         .animation(.spring(duration: 0.2), value: isHovered)
         .onHover { isHovered = $0 }

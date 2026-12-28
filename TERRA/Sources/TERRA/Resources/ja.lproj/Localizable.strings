@@ -7,32 +7,44 @@
 "menu.continue" = "続きから";
 "menu.impact" = "私たちの影響";
 "menu.settings" = "設定";
+"menu.credits" = "クレジット";
 "menu.version_footer" = "v1.0  ·  7人の物語  ·  リアルデータ、リアルな変化";
 
 /* 世界地図 */
-"worldmap.title" = "ストーリーを選んでください";
+"worldmap.title" = "物語を選ぶ";
 "worldmap.impact_label" = "インパクト:";
-"worldmap.hover_hint" = "ストーリーにカーソルを合わせて探索";
+"worldmap.hover_hint" = "物語にカーソルを合わせて探索";
+"worldmap.all_stories" = "すべての物語";
+"worldmap.unlocked" = "%@ が解放されました";
 "worldmap.intro.title" = "世界には、多くの物語がある。";
 "worldmap.intro.subtitle" = "すべては繋がっている。";
+"worldmap.intro.choose" = "どこから始めるか、選んでください。";
 "worldmap.intro.cta" = "世界を探索する";
 
 /* キャラクターパネル */
-"character.age" = "歳";
+"character.age" = "年齢";
 "character.enter" = "彼らの世界へ";
-"character.locked" = "別のストーリーを完了するとアンロック";
+"character.replay" = "この物語をもう一度";
+"character.locked" = "別の物語を完了すると解放されます";
+"character.completed" = "聴き終えた物語";
+"character.reading_time" = "およそ 60–90 分";
+"character_select.back" = "世界地図";
 
 /* ストーリー */
 "story.choice_prompt" = "あなたはどうする？";
 "story.outcome_label" = "結果";
 "story.continue" = "続ける";
 "story.complete_chapter" = "チャプター完了";
-"story.exit" = "ストーリーを終了";
-"story.complete_title" = "ストーリー完了";
+"story.exit" = "物語を終了";
+"story.exit_confirm_title" = "この物語を離れますか？";
+"story.exit_confirm_body" = "この章の途中経過は保存されません。完了した物語とインパクトスコアは、このMacに残ります。";
+"story.complete_title" = "物語完了";
 "story.complete_subtitle" = "%@の物語が届いた。";
 "story.impact_label" = "あなたのインパクト";
 "story.impact_unit" = "ポイント獲得";
+"story.impact_gained" = "+%@ インパクトポイント";
 "story.return" = "世界地図に戻る";
+"story.last_story" = "すべての物語を聴きました。";
 "story.real_world" = "リアルワールド・コンテキスト";
 
 /* インパクトレポート */
@@ -40,48 +52,62 @@
 "impact.headline" = "すべての物語が重要だ。";
 "impact.subhead" = "これらの数字は、TERRAが探求する各課題に関連するリアルワールドのデータを反映しています。";
 "impact.player_stats" = "あなたの旅、ここまで";
-"impact.stories_completed" = "完了した\nストーリー";
+"impact.stories_completed" = "完了した\n物語";
 "impact.impact_points" = "インパクト\nポイント";
-"impact.characters_unlocked" = "アンロックした\nキャラクター";
+"impact.characters_unlocked" = "解放した\n人物";
 "impact.real_numbers" = "リアルな数字";
 "impact.cta_title" = "リアルな行動、リアルな世界";
 "impact.cta_body" = "TERRAは実際の問題を探求しています。これらの団体は最前線にいます。";
+"impact.cta_note" = "団体のウェブサイトをブラウザで開きます。";
 
 /* 設定 */
 "settings.title" = "設定";
+"settings.back" = "戻る";
+"settings.accessibility" = "読みやすさ";
+"settings.reduce_motion" = "動きを減らす";
+"settings.high_contrast" = "ハイコントラスト";
+"settings.text_size" = "文字サイズ";
+"settings.text_standard" = "標準";
+"settings.text_large" = "大きい";
+"settings.text_largest" = "最大";
 "settings.audio" = "オーディオ";
 "settings.music" = "BGM";
 "settings.sfx" = "効果音";
 "settings.game" = "ゲーム";
-"settings.stories_completed" = "完了したストーリー";
+"settings.stories_completed" = "完了した物語";
 "settings.total_score" = "合計インパクトスコア";
 "settings.version" = "バージョン";
 "settings.data" = "データ";
 "settings.reset" = "すべての進行状況をリセット";
-"settings.reset_confirm_title" = "進行状況をリセット？";
-"settings.reset_confirm_body" = "すべてのストーリーの進行状況とインパクトスコアが消去されます。この操作は元に戻せません。";
+"settings.reset_confirm_title" = "進行状況をリセットしますか？";
+"settings.reset_confirm_body" = "すべての物語の進行状況とインパクトスコアが消去されます。この操作は元に戻せません。";
 "settings.reset_confirm_cta" = "リセット";
 "settings.cancel" = "キャンセル";
+"settings.support_section" = "サポート";
+"settings.support" = "サポート";
+"settings.privacy" = "プライバシーポリシー";
+"settings.product" = "GiveTexのTERRAページ";
 
 /* オンボーディング */
 "onboard.step1.headline" = "世界は、見出しではない。";
 "onboard.step1.body" = "それは人々でできている——エンジニア、教師、農家、長老——それぞれが課題と選択の交差点に生きている。";
 "onboard.step2.headline" = "あなたは彼らの靴を履く。";
-"onboard.step2.body" = "各ストーリーは実際のリサーチに基づいている。決断はリアルだ。簡単な答えも、正しい答えも、ない。";
+"onboard.step2.body" = "各物語は実際のリサーチに基づいている。決断はリアルだ。簡単な答えも、正しい答えも、ない。";
 "onboard.step3.headline" = "あなたの選択には重みがある。";
-"onboard.step3.body" = "あなたの決断がストーリーを形作り、グローバルインパクトスコアに積み重なる——あなたが築こうとする世界の反映として。";
+"onboard.step3.body" = "あなたの決断が物語を形作り、グローバルインパクトスコアに積み重なる——あなたが築こうとする世界の反映として。";
 "onboard.step4.headline" = "どこからでも始めよう。";
-"onboard.step4.body" = "6大陸。7つの物語。今は2つが開かれている。1つ完了すれば次がアンロックされる。世界は広がっていく。";
+"onboard.step4.body" = "6大陸。7つの物語。今は2つが開かれている。1つ完了すれば次が解放される。世界は広がっていく。";
 "onboard.step4.cta" = "世界へ入る";
 "onboard.back" = "戻る";
 "onboard.continue" = "続ける";
 
 /* アバウト */
-"about.version" = "バージョン 1.0  ·  © 2026 TERRA Studio";
-"about.description" = "TERRAは、理解こそが変化への第一歩であるという信念のもとに作られたナラティブ体験です。各ストーリーは実際のリサーチ、リアルデータ、そして世界で最も緊急な課題に取り組む実在する人々の生き方に基づいています。\n\nあなたが行う選択は、人類が直面している選択を映している。どれも簡単ではない。すべてが重要だ。";
+"about.menu" = "TERRAについて";
+"about.version" = "バージョン 1.0  ·  © 2026 Fumiaki Mogi";
+"about.description" = "TERRAは、理解こそが変化への第一歩であるという信念のもとに作られたナラティブ体験です。各物語は実際のリサーチ、リアルデータ、そして世界で最も緊急な課題に取り組む実在する人々の生き方に基づいています。\n\nあなたが行う選択は、人類が直面している選択を映している。どれも簡単ではない。すべてが重要だ。";
 "about.close" = "閉じる";
 
-/* 始まりの問い（ゲーム開始前） */
+/* 始まりの問い */
 "origin.before_you_enter" = "入る前に。";
 "origin.question" = "君はどこからきた？";
 "origin.placeholder" = "場所。人。ある瞬間。";
@@ -90,7 +116,7 @@
 "origin.private" = "誰も見ない。";
 "origin.echo" = "最後に、また会う。";
 
-/* プレイヤーの省察（全7ストーリー後） */
+/* プレイヤーの省察 */
 "reflect.heard" = "あなたは七つの物語を聴いた。";
 "reflect.from_to" = "セネガルからスウェーデンへ。\n16歳から72歳まで。\nテントから東京のトランクルームへ。";
 "reflect.now_your_turn" = "今度はあなたの番だ。";
@@ -99,12 +125,23 @@
 "reflect.what_think" = "あなたはどう\n思う？";
 "reflect.remember_prompt" = "覚えておきたいことはありますか？";
 "reflect.remember_note" = "ここに書いてください。あなたのデバイスにだけ残ります。";
+"reflect.placeholder" = "ひとつの思い。名前。まだ抱えている問い。";
 "reflect.skip" = "スキップ";
 "reflect.save_continue" = "保存して続ける";
 "reflect.thank_you" = "ここにいてくれてありがとう。";
 "reflect.return" = "戻る";
+"reflect.opening_echo" = "はじめに、あなたはこう書いた：";
+"reflect.stance.hopeful" = "以前よりも希望を感じる。";
+"reflect.stance.determined" = "何かをしなければならないと感じる。";
+"reflect.stance.overwhelmed" = "その規模に圧倒されている。";
+"reflect.stance.connected" = "世界の中で、少し孤独ではなくなった。";
+"reflect.stance.changed" = "ものの見方が、少し変わった。";
+"reflect.stance.stillThinking" = "まだ考えている。言葉はまだない。";
 
 /* クレジット */
 "credits.title" = "クレジット & 出典";
 "credits.back" = "戻る";
-"credits.copyright" = "© 2026 TERRA Studio · terraapp.world";
+"credits.copyright" = "© 2026 Fumiaki Mogi · givetex.org";
+
+/* 言語 */
+"language.label" = "言語";

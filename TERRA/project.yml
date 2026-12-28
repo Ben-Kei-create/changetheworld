@@ -26,10 +26,13 @@ targets:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Sources/TERRA/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: Sources/TERRA/Resources/TERRA.entitlements
         ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: YES
         PRODUCT_BUNDLE_IDENTIFIER: world.terraapp.TERRA
         PRODUCT_NAME: TERRA
+        COMBINE_HIDPI_IMAGES: YES
   TERRATests:
     type: bundle.unit-test
     platform: macOS

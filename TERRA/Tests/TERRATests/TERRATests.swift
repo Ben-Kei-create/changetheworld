@@ -1,17 +1,16 @@
 import XCTest
 @testable import TERRA
 
+@MainActor
 final class TERRATests: XCTestCase {
 
     func testCharacterDataIntegrity() {
         let characters = Character.all
-        XCTAssertEqual(characters.count, 6, "Should have 6 playable characters")
+        XCTAssertEqual(characters.count, 7, "Should have 7 playable characters")
 
-        // Each character should have a unique id
         let ids = Set(characters.map { $0.id })
         XCTAssertEqual(ids.count, characters.count, "All character IDs should be unique")
 
-        // First two should be unlocked by default
         let unlocked = characters.filter { $0.isUnlocked }
         XCTAssertEqual(unlocked.count, 2, "Two characters should be unlocked at start")
     }
@@ -19,7 +18,7 @@ final class TERRATests: XCTestCase {
     func testAllChallengeTypesRepresented() {
         let characters = Character.all
         let challenges = Set(characters.map { $0.challenge })
-        XCTAssertEqual(challenges.count, 6, "Each of the 6 challenge types should be represented")
+        XCTAssertEqual(challenges.count, 7, "Each of the 7 challenge types should be represented")
     }
 
     func testStoryContentForAllCharacters() {
@@ -36,7 +35,7 @@ final class TERRATests: XCTestCase {
                     XCTAssertFalse(choice.text.isEmpty, "Choice text should not be empty")
                     XCTAssertFalse(choice.outcome.isEmpty, "Choice outcome should not be empty")
                     XCTAssertGreaterThan(choice.impactScore, 0, "Impact score should be positive")
-                    XCTAssertLesssThanOrEqual(choice.impactScore, 10, "Impact score max is 10")
+                    XCTAssertLessThanOrEqual(choice.impactScore, 10, "Impact score max is 10")
                 }
             }
         }
@@ -51,16 +50,27 @@ final class TERRATests: XCTestCase {
 
     func testGameStateUnlockProgression() {
         let state = GameState()
+        state.resetGame()
         let initialUnlocked = state.unlockedCharacters.count
 
-        // Completing a chapter should unlock the next character
         state.completeChapter(characterId: state.characters[0].id, score: 25)
         XCTAssertGreaterThan(state.unlockedCharacters.count, initialUnlocked)
         XCTAssertEqual(state.totalImpactScore, 25)
     }
 
+    func testReplayDoesNotDoubleScore() {
+        let state = GameState()
+        state.resetGame()
+        let id = state.characters[0].id
+        state.completeChapter(characterId: id, score: 25)
+        state.completeChapter(characterId: id, score: 25)
+        XCTAssertEqual(state.totalImpactScore, 25)
+        XCTAssertEqual(state.completedChapterIds.count, 1)
+    }
+
     func testGameStateReset() {
         let state = GameState()
+        state.resetGame()
         state.completeChapter(characterId: state.characters[0].id, score: 30)
         XCTAssertEqual(state.totalImpactScore, 30)
 
@@ -68,9 +78,22 @@ final class TERRATests: XCTestCase {
         XCTAssertEqual(state.totalImpactScore, 0)
         XCTAssertEqual(state.completedChapterIds.count, 0)
     }
-}
 
-// Fix typo for compiler
-func XCTAssertLesssThanOrEqual<T: Comparable>(_ a: T, _ b: T, _ msg: String = "") {
-    XCTAssertLessThanOrEqual(a, b, msg)
+    func testSaveAndLoadRoundTrip() {
+        let state = GameState()
+        state.resetGame()
+        state.completeChapter(characterId: state.characters[0].id, score: 18)
+        state.saveReflection(stance: .hopeful, thought: "keep going")
+        state.musicEnabled = false
+        state.save()
+
+        let restored = GameState()
+        XCTAssertEqual(restored.totalImpactScore, 18)
+        XCTAssertEqual(restored.completedChapterIds.count, 1)
+        XCTAssertTrue(restored.hasCompletedReflection)
+        XCTAssertEqual(restored.playerReflectionThought, "keep going")
+        XCTAssertEqual(restored.playerReflectionStance, .hopeful)
+        XCTAssertFalse(restored.musicEnabled)
+        restored.resetGame()
+    }
 }

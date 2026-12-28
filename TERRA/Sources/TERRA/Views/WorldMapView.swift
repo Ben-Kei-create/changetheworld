@@ -2,6 +2,8 @@ import SwiftUI
 
 struct WorldMapView: View {
     @EnvironmentObject var gameState: GameState
+    @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var a11y = AccessibilitySettings.shared
     @State private var selectedContinent: Continent?
     @State private var hoveredCharacter: Character?
     @State private var mapScale: CGFloat = 1.0
@@ -18,40 +20,53 @@ struct WorldMapView: View {
             VStack(spacing: 0) {
                 // Navigation bar
                 HStack {
-                    Button(action: { gameState.currentScreen = .mainMenu }) {
+                    Button(action: {
+                        GameFeel.tap()
+                        gameState.currentScreen = .mainMenu
+                    }) {
                         HStack(spacing: 8) {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 13, weight: .medium))
                             Text("TERRA")
-                                .font(.system(size: 14, weight: .light))
+                                .font(.system(size: 14, weight: .medium))
                                 .tracking(4)
                         }
-                        .foregroundColor(Color.white.opacity(0.6))
+                        .foregroundColor(Color.white.opacity(0.82))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TerraPressStyle())
 
                     Spacer()
 
-                    Text("CHOOSE YOUR STORY")
-                        .font(.system(size: 13, weight: .light))
-                        .tracking(4)
-                        .foregroundColor(Color.white.opacity(0.5))
+                    Text(loc.t("worldmap.title"))
+                        .font(.system(size: 13, weight: .medium))
+                        .tracking(3)
+                        .foregroundColor(Color.white.opacity(0.78))
 
                     Spacer()
 
-                    // Impact score
+                    Button(action: {
+                        GameFeel.tap()
+                        gameState.currentScreen = .characterSelect
+                    }) {
+                        Text(loc.t("worldmap.all_stories"))
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(TerraColor.textAccent)
+                    }
+                    .buttonStyle(TerraPressStyle())
+                    .padding(.trailing, 16)
+
                     HStack(spacing: 6) {
                         Image(systemName: "globe.europe.africa.fill")
                             .foregroundColor(Color(red: 0.4, green: 0.8, blue: 0.5))
                             .font(.system(size: 14))
-                        Text("Impact: \(gameState.totalImpactScore)")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(Color(red: 0.5, green: 0.9, blue: 0.6))
+                        Text("\(loc.t("worldmap.impact_label")) \(gameState.totalImpactScore)")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Color(red: 0.55, green: 0.95, blue: 0.68))
                     }
                 }
                 .padding(.horizontal, 32)
                 .padding(.vertical, 16)
-                .background(Color.black.opacity(0.3))
+                .background(TerraColor.hudBar)
 
                 // Main content
                 HStack(spacing: 0) {
@@ -84,6 +99,7 @@ struct WorldMapView: View {
                                 endRadius: 420
                             )
                             .animation(
+                                a11y.reducedMotion ? nil :
                                 .easeInOut(duration: 4.5).repeatForever(autoreverses: true),
                                 value: breathe
                             )
@@ -96,9 +112,13 @@ struct WorldMapView: View {
                             InteractiveWorldMap(
                                 characters: gameState.characters,
                                 hoveredCharacter: $hoveredCharacter,
+                                completedIds: gameState.completedChapterIds,
                                 onSelect: { character in
                                     if character.isUnlocked {
                                         gameState.selectCharacter(character)
+                                    } else {
+                                        gameState.statusMessage = loc.t("character.locked")
+                                        GameFeel.locked()
                                     }
                                 }
                             )
@@ -108,9 +128,15 @@ struct WorldMapView: View {
                     // Character panel
                     VStack(spacing: 0) {
                         if let character = hoveredCharacter ?? gameState.characters.first(where: { $0.isUnlocked }) {
-                            CharacterInfoPanel(character: character) {
+                            CharacterInfoPanel(
+                                character: character,
+                                isCompleted: gameState.isCompleted(character)
+                            ) {
                                 if character.isUnlocked {
                                     gameState.selectCharacter(character)
+                                } else {
+                                    gameState.statusMessage = loc.t("character.locked")
+                                    GameFeel.locked()
                                 }
                             }
                         } else {
@@ -127,7 +153,18 @@ struct WorldMapView: View {
                 IntroOverlay(isShowing: $showIntro)
             }
         }
-        .onAppear { breathe = true }
+        .onAppear { breathe = !a11y.reducedMotion }
+        .overlay(alignment: .bottom) {
+            if let name = gameState.lastUnlockedCharacterName {
+                FeedbackBanner(text: loc.t("worldmap.unlocked", name), tone: .success)
+                    .padding(.bottom, 24)
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+                            gameState.lastUnlockedCharacterName = nil
+                        }
+                    }
+            }
+        }
     }
 }
 
@@ -170,6 +207,7 @@ struct WorldGridView: View {
 struct InteractiveWorldMap: View {
     let characters: [Character]
     @Binding var hoveredCharacter: Character?
+    var completedIds: Set<UUID> = []
     let onSelect: (Character) -> Void
 
     var body: some View {
@@ -197,7 +235,8 @@ struct InteractiveWorldMap: View {
                     let pos = mapPosition(character.coordinates, in: geo.size)
                     CharacterPin(
                         character: character,
-                        isHovered: hoveredCharacter?.id == character.id
+                        isHovered: hoveredCharacter?.id == character.id,
+                        isCompleted: completedIds.contains(character.id)
                     )
                     .position(pos)
                     .onHover { isHovering in
@@ -240,6 +279,8 @@ struct ConnectionLine: View {
 struct CharacterPin: View {
     let character: Character
     let isHovered: Bool
+    var isCompleted: Bool = false
+    @ObservedObject private var a11y = AccessibilitySettings.shared
     @State private var pulse = false
 
     var body: some View {
@@ -250,7 +291,7 @@ struct CharacterPin: View {
                     .stroke(character.challenge.color.opacity(0.3), lineWidth: 1)
                     .frame(width: pulse ? 36 : 20, height: pulse ? 36 : 20)
                     .opacity(pulse ? 0 : 0.8)
-                    .animation(.easeOut(duration: 2.0).repeatForever(), value: pulse)
+                    .animation(a11y.reducedMotion ? nil : .easeOut(duration: 2.0).repeatForever(), value: pulse)
             }
 
             Circle()
@@ -264,6 +305,14 @@ struct CharacterPin: View {
                         .foregroundColor(.white)
                 )
                 .shadow(color: character.isUnlocked ? character.challenge.color.opacity(0.6) : .clear, radius: 8)
+                .overlay(alignment: .topTrailing) {
+                    if isCompleted {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 10))
+                            .foregroundColor(TerraColor.earthGreenSoft)
+                            .offset(x: 6, y: -6)
+                    }
+                }
 
             if isHovered {
                 Text(character.name)
@@ -278,7 +327,7 @@ struct CharacterPin: View {
         }
         .animation(.spring(duration: 0.3), value: isHovered)
         .onAppear {
-            if character.isUnlocked { pulse = true }
+            if character.isUnlocked && !a11y.reducedMotion { pulse = true }
         }
     }
 }
@@ -377,7 +426,10 @@ struct ContinentShapesView: View {
 
 struct CharacterInfoPanel: View {
     let character: Character
+    var isCompleted: Bool = false
     let onPlay: () -> Void
+    @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var a11y = AccessibilitySettings.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -413,9 +465,14 @@ struct CharacterInfoPanel: View {
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundColor(.white)
 
-                    Text("\(character.origin)  ·  Age \(character.age)")
-                        .font(.system(size: 13, weight: .light))
-                        .foregroundColor(.white.opacity(0.8))
+                    Text("\(character.origin)  ·  \(loc.t("character.age")) \(character.age)")
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundColor(.white.opacity(0.88))
+                    if isCompleted {
+                        Text(loc.t("character.completed"))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(TerraColor.earthGreenSoft)
+                    }
                 }
                 .padding(20)
             }
@@ -442,8 +499,8 @@ struct CharacterInfoPanel: View {
 
                     // Backstory
                     Text(character.backstory)
-                        .font(.system(size: 13, weight: .light))
-                        .foregroundColor(.white.opacity(0.75))
+                        .font(.system(size: 13 * a11y.textSizeMultiplier, weight: a11y.highContrastMode ? .regular : .light))
+                        .foregroundColor(.white.opacity(a11y.highContrastMode ? 0.95 : 0.86))
                         .lineSpacing(5)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -451,19 +508,19 @@ struct CharacterInfoPanel: View {
                     HStack(spacing: 5) {
                         Image(systemName: "clock")
                             .font(.system(size: 11))
-                        Text("Approx. 60–90 min")
-                            .font(.system(size: 12, weight: .light))
+                        Text(loc.t("character.reading_time"))
+                            .font(.system(size: 12, weight: .regular))
                     }
-                    .foregroundColor(.white.opacity(0.35))
+                    .foregroundColor(.white.opacity(0.62))
 
                     // Play button
                     if character.isUnlocked {
                         Button(action: onPlay) {
                             HStack {
                                 Image(systemName: "play.fill")
-                                Text("Enter Their World")
+                                Text(isCompleted ? loc.t("character.replay") : loc.t("character.enter"))
                             }
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.system(size: 14, weight: .semibold))
                             .tracking(1)
                             .foregroundColor(.black)
                             .frame(maxWidth: .infinity)
@@ -477,11 +534,11 @@ struct CharacterInfoPanel: View {
                             )
                             .cornerRadius(6)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TerraPressStyle())
                     } else {
-                        Text("Complete another story to unlock")
-                            .font(.system(size: 12, weight: .light))
-                            .foregroundColor(.white.opacity(0.4))
+                        Text(loc.t("character.locked"))
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundColor(.white.opacity(0.7))
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.vertical, 14)
                             .overlay(
@@ -504,9 +561,9 @@ struct EmptyPanelView: View {
             Image(systemName: "globe")
                 .font(.system(size: 48))
                 .foregroundColor(.white.opacity(0.15))
-            Text("Hover over a story to explore")
-                .font(.system(size: 14, weight: .light))
-                .foregroundColor(.white.opacity(0.3))
+            Text(LocalizationManager.shared.t("worldmap.hover_hint"))
+                .font(.system(size: 14, weight: .regular))
+                .foregroundColor(.white.opacity(0.62))
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -515,6 +572,7 @@ struct EmptyPanelView: View {
 
 struct IntroOverlay: View {
     @Binding var isShowing: Bool
+    @ObservedObject private var loc = LocalizationManager.shared
     @State private var opacity = 0.0
 
     var body: some View {
@@ -523,24 +581,25 @@ struct IntroOverlay: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 24) {
-                Text("The world has many stories.")
+                Text(loc.t("worldmap.intro.title"))
                     .font(.system(size: 28, weight: .ultraLight, design: .serif))
                     .foregroundColor(.white)
 
-                Text("Each one is connected.")
+                Text(loc.t("worldmap.intro.subtitle"))
                     .font(.system(size: 20, weight: .ultraLight, design: .serif))
-                    .foregroundColor(Color(red: 0.6, green: 0.85, blue: 1.0))
+                    .foregroundColor(Color(red: 0.7, green: 0.9, blue: 1.0))
 
-                Text("Choose where to begin.")
-                    .font(.system(size: 16, weight: .light))
-                    .foregroundColor(.white.opacity(0.6))
+                Text(loc.t("worldmap.intro.choose"))
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundColor(.white.opacity(0.78))
 
-                Button("Explore the World") {
+                Button(loc.t("worldmap.intro.cta")) {
+                    GameFeel.transition()
                     withAnimation(.easeOut(duration: 0.5)) {
                         isShowing = false
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TerraPressStyle())
                 .font(.system(size: 14, weight: .medium))
                 .tracking(3)
                 .foregroundColor(.black)

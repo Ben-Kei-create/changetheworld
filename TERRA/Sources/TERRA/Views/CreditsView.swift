@@ -19,17 +19,20 @@ struct CreditsView: View {
             VStack(spacing: 0) {
                 // Nav
                 HStack {
-                    Button(action: { gameState.currentScreen = .mainMenu }) {
+                    Button(action: {
+                        GameFeel.tap()
+                        gameState.currentScreen = .mainMenu
+                    }) {
                         HStack(spacing: 8) {
                             Image(systemName: "chevron.left")
-                            Text("Back")
+                            Text(LocalizationManager.shared.t("credits.back"))
                         }
-                        .font(TerraFont.ui(13))
-                        .foregroundColor(TerraColor.textTertiary)
+                        .font(TerraFont.ui(13, weight: .medium))
+                        .foregroundColor(TerraColor.textSecondary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TerraPressStyle())
                     Spacer()
-                    Text("CREDITS & SOURCES")
+                    Text(LocalizationManager.shared.t("credits.title"))
                         .font(TerraFont.ui(12, weight: .light))
                         .tracking(4)
                         .foregroundColor(TerraColor.textTertiary)
@@ -180,7 +183,7 @@ struct CreditsView: View {
                                 .lineSpacing(6)
                                 .frame(maxWidth: 540)
 
-                            Text("© 2026 TERRA Studio · terraapp.world")
+                            Text(LocalizationManager.shared.t("credits.copyright"))
                                 .font(TerraFont.caption())
                                 .foregroundColor(TerraColor.textTertiary)
                                 .tracking(1)

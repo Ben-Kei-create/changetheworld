@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SplashView: View {
+    @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var a11y = AccessibilitySettings.shared
     @Binding var isFinished: Bool
 
     @State private var globeScale: CGFloat = 0.3
@@ -52,7 +54,7 @@ struct SplashView: View {
                         .foregroundColor(TerraColor.textPrimary)
                         .tracking(16)
 
-                    Text("Stories of Our World")
+                    Text(loc.t("app.tagline"))
                         .font(TerraFont.ui(13, weight: .light))
                         .foregroundColor(TerraColor.textAccent)
                         .tracking(5)
@@ -70,8 +72,8 @@ struct SplashView: View {
                 textOpacity = 1.0
                 phase = 2
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-                withAnimation(TerraAnimation.slow) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + (a11y.reducedMotion ? 0.8 : 2.2)) {
+                withAnimation(TerraAnimation.resolved(TerraAnimation.slow)) {
                     isFinished = true
                 }
             }

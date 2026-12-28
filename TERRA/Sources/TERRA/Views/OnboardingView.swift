@@ -5,41 +5,44 @@ import SwiftUI
 
 struct OnboardingView: View {
     @EnvironmentObject var gameState: GameState
+    @ObservedObject private var loc = LocalizationManager.shared
     @Binding var isComplete: Bool
 
     @State private var step = 0
     @State private var opacity = 0.0
 
-    private let steps: [OnboardingStep] = [
-        OnboardingStep(
-            visual: "globe.europe.africa.fill",
-            color: TerraColor.earthGreen,
-            headline: "The world is not a headline.",
-            body: "It is made of people — engineers, teachers, farmers, elders — each living at the intersection of a challenge and a choice.",
-            cta: nil
-        ),
-        OnboardingStep(
-            visual: "figure.stand",
-            color: TerraColor.oceanBlue,
-            headline: "You will walk in their shoes.",
-            body: "Each story is grounded in real research. The decisions are real. There are no easy answers, and no correct ones.",
-            cta: nil
-        ),
-        OnboardingStep(
-            visual: "arrow.triangle.branch",
-            color: TerraColor.dawnOrange,
-            headline: "Your choices have weight.",
-            body: "Every decision you make shapes the story and accumulates into your global impact score — a reflection of the kind of world you help build.",
-            cta: nil
-        ),
-        OnboardingStep(
-            visual: "map.fill",
-            color: TerraColor.sunGold,
-            headline: "Begin anywhere.",
-            body: "Six continents. Seven stories. Two are open to you now. Finish one to unlock the next. The world will expand.",
-            cta: "Enter the World"
-        )
-    ]
+    private var steps: [OnboardingStep] {
+        [
+            OnboardingStep(
+                visual: "globe.europe.africa.fill",
+                color: TerraColor.earthGreen,
+                headline: loc.t("onboard.step1.headline"),
+                body: loc.t("onboard.step1.body"),
+                cta: nil
+            ),
+            OnboardingStep(
+                visual: "figure.stand",
+                color: TerraColor.oceanBlue,
+                headline: loc.t("onboard.step2.headline"),
+                body: loc.t("onboard.step2.body"),
+                cta: nil
+            ),
+            OnboardingStep(
+                visual: "arrow.triangle.branch",
+                color: TerraColor.dawnOrange,
+                headline: loc.t("onboard.step3.headline"),
+                body: loc.t("onboard.step3.body"),
+                cta: nil
+            ),
+            OnboardingStep(
+                visual: "map.fill",
+                color: TerraColor.sunGold,
+                headline: loc.t("onboard.step4.headline"),
+                body: loc.t("onboard.step4.body"),
+                cta: loc.t("onboard.step4.cta")
+            )
+        ]
+    }
 
     var body: some View {
         ZStack {
@@ -80,12 +83,12 @@ struct OnboardingView: View {
                         Button(action: prevStep) {
                             HStack(spacing: 6) {
                                 Image(systemName: "chevron.left")
-                                Text("Back")
+                                Text(loc.t("onboard.back"))
                             }
                             .font(TerraFont.ui(13))
                             .foregroundColor(TerraColor.textTertiary)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TerraPressStyle())
                     }
 
                     Spacer()
@@ -100,11 +103,11 @@ struct OnboardingView: View {
                                 .background(TerraColor.earthGreen)
                                 .cornerRadius(TerraRadius.sm)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TerraPressStyle())
                     } else {
                         Button(action: nextStep) {
                             HStack(spacing: 6) {
-                                Text("Continue")
+                                Text(loc.t("onboard.continue"))
                                 Image(systemName: "chevron.right")
                             }
                             .font(TerraFont.ui(14, weight: .medium))
@@ -116,7 +119,7 @@ struct OnboardingView: View {
                                     .stroke(TerraColor.textAccent.opacity(0.3), lineWidth: 1)
                             )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TerraPressStyle())
                     }
                 }
                 .padding(.horizontal, TerraSpacing.page)
@@ -129,30 +132,31 @@ struct OnboardingView: View {
     }
 
     private func nextStep() {
-        SoundManager.shared.playSFX(.pageTransition)
-        withAnimation(TerraAnimation.standard) {
+        GameFeel.transition()
+        withAnimation(TerraAnimation.resolved(TerraAnimation.standard)) {
             opacity = 0
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             step += 1
-            withAnimation(TerraAnimation.standard) {
+            withAnimation(TerraAnimation.resolved(TerraAnimation.standard)) {
                 opacity = 1.0
             }
         }
     }
 
     private func prevStep() {
-        withAnimation(TerraAnimation.standard) { opacity = 0 }
+        GameFeel.tap()
+        withAnimation(TerraAnimation.resolved(TerraAnimation.standard)) { opacity = 0 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             step -= 1
-            withAnimation(TerraAnimation.standard) { opacity = 1.0 }
+            withAnimation(TerraAnimation.resolved(TerraAnimation.standard)) { opacity = 1.0 }
         }
     }
 
     private func finish() {
-        SoundManager.shared.playSFX(.pageTransition)
+        GameFeel.success()
         UserDefaults.standard.set(true, forKey: "terra_onboarding_done")
-        withAnimation(TerraAnimation.slow) { isComplete = true }
+        withAnimation(TerraAnimation.resolved(TerraAnimation.slow)) { isComplete = true }
     }
 }
 
@@ -179,6 +183,7 @@ struct OnboardingStepView: View {
                     .frame(width: 160, height: 160)
                     .scaleEffect(iconPulse ? 1.08 : 1.0)
                     .animation(
+                        AccessibilitySettings.shared.reducedMotion ? nil :
                         .easeInOut(duration: 3.0).repeatForever(autoreverses: true),
                         value: iconPulse
                     )

@@ -2,6 +2,8 @@ import SwiftUI
 
 struct StoryView: View {
     @EnvironmentObject var gameState: GameState
+    @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var a11y = AccessibilitySettings.shared
     let character: Character
 
     @State private var currentSceneIndex = 0
@@ -11,6 +13,7 @@ struct StoryView: View {
     @State private var showCompletionScreen = false
     @State private var narrativeOpacity = 0.0
     @State private var choicesOpacity = 0.0
+    @State private var showExitConfirm = false
 
     private var story: StoryContent { StoryContent.story(for: character) }
     private var currentScene: StoryScene { story.scenes[currentSceneIndex] }
@@ -51,7 +54,8 @@ struct StoryView: View {
                         character: character,
                         sceneIndex: currentSceneIndex,
                         totalScenes: story.scenes.count,
-                        onExit: { gameState.currentScreen = .worldMap }
+                        score: totalScore,
+                        onExit: { showExitConfirm = true }
                     )
 
                     Spacer()
@@ -80,9 +84,9 @@ struct StoryView: View {
 
                         // Narrative text
                         Text(currentScene.narrative)
-                            .font(.system(size: 17, weight: .light, design: .serif))
-                            .foregroundColor(.white.opacity(0.9))
-                            .lineSpacing(8)
+                            .font(.system(size: 17 * a11y.textSizeMultiplier, weight: a11y.highContrastMode ? .regular : .light, design: .serif))
+                            .foregroundColor(.white.opacity(a11y.highContrastMode ? 1.0 : 0.94))
+                            .lineSpacing(8 * a11y.textSizeMultiplier)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 680)
                             .padding(.horizontal, 40)
@@ -101,15 +105,16 @@ struct StoryView: View {
                     // Choices
                     if !showOutcome {
                         VStack(spacing: 12) {
-                            Text("What do you do?")
-                                .font(.system(size: 12, weight: .light))
+                            Text(loc.t("story.choice_prompt"))
+                                .font(.system(size: 12, weight: .medium))
                                 .tracking(3)
-                                .foregroundColor(.white.opacity(0.4))
+                                .foregroundColor(.white.opacity(0.7))
 
-                            ForEach(currentScene.choices) { choice in
+                            ForEach(Array(currentScene.choices.enumerated()), id: \.element.id) { index, choice in
                                 ChoiceButton(
                                     choice: choice,
-                                    challengeColor: character.challenge.color
+                                    challengeColor: character.challenge.color,
+                                    shortcutIndex: index + 1
                                 ) {
                                     makeChoice(choice)
                                 }
@@ -121,10 +126,10 @@ struct StoryView: View {
                     } else {
                         Button(action: advanceScene) {
                             HStack(spacing: 10) {
-                                Text(currentSceneIndex < story.scenes.count - 1 ? "Continue" : "Complete Chapter")
+                                Text(currentSceneIndex < story.scenes.count - 1 ? loc.t("story.continue") : loc.t("story.complete_chapter"))
                                 Image(systemName: "arrow.right")
                             }
-                            .font(.system(size: 15, weight: .medium))
+                            .font(.system(size: 15, weight: .semibold))
                             .tracking(2)
                             .foregroundColor(.black)
                             .frame(width: 260, height: 50)
@@ -137,7 +142,8 @@ struct StoryView: View {
                             )
                             .cornerRadius(6)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TerraPressStyle())
+                        .keyboardShortcut(.return, modifiers: [])
                         .padding(.bottom, 40)
                         .transition(.opacity)
                     }
@@ -145,13 +151,22 @@ struct StoryView: View {
             }
         }
         .onAppear { animateIn() }
-        .animation(.easeInOut(duration: 0.5), value: showCompletionScreen)
+        .animation(TerraAnimation.resolved(.easeInOut(duration: 0.5)), value: showCompletionScreen)
+        .alert(loc.t("story.exit_confirm_title"), isPresented: $showExitConfirm) {
+            Button(loc.t("settings.cancel"), role: .cancel) {}
+            Button(loc.t("story.exit"), role: .destructive) {
+                gameState.currentScreen = .worldMap
+            }
+        } message: {
+            Text(loc.t("story.exit_confirm_body"))
+        }
     }
 
     private func makeChoice(_ choice: StoryChoice) {
         selectedChoiceId = choice.id
         totalScore += choice.impactScore
-        withAnimation(.spring(duration: 0.5)) {
+        GameFeel.select()
+        withAnimation(TerraAnimation.resolved(.spring(duration: 0.5))) {
             showOutcome = true
             choicesOpacity = 0
         }
@@ -159,7 +174,8 @@ struct StoryView: View {
 
     private func advanceScene() {
         if currentSceneIndex < story.scenes.count - 1 {
-            withAnimation(.easeOut(duration: 0.3)) {
+            GameFeel.transition()
+            withAnimation(TerraAnimation.resolved(.easeOut(duration: 0.3))) {
                 narrativeOpacity = 0
                 showOutcome = false
                 selectedChoiceId = nil
@@ -169,15 +185,16 @@ struct StoryView: View {
                 animateIn()
             }
         } else {
-            withAnimation { showCompletionScreen = true }
+            GameFeel.success()
+            withAnimation(TerraAnimation.resolved(TerraAnimation.standard)) { showCompletionScreen = true }
         }
     }
 
     private func animateIn() {
         narrativeOpacity = 0
         choicesOpacity = 0
-        withAnimation(.easeIn(duration: 0.8)) { narrativeOpacity = 1.0 }
-        withAnimation(.easeIn(duration: 0.8).delay(0.5)) { choicesOpacity = 1.0 }
+        withAnimation(TerraAnimation.resolved(.easeIn(duration: 0.8))) { narrativeOpacity = 1.0 }
+        withAnimation(TerraAnimation.resolved(.easeIn(duration: 0.8).delay(0.5))) { choicesOpacity = 1.0 }
     }
 }
 
@@ -187,7 +204,9 @@ struct StoryNavBar: View {
     let character: Character
     let sceneIndex: Int
     let totalScenes: Int
+    var score: Int = 0
     let onExit: () -> Void
+    @ObservedObject private var loc = LocalizationManager.shared
 
     var body: some View {
         HStack {
@@ -195,12 +214,12 @@ struct StoryNavBar: View {
                 HStack(spacing: 8) {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .medium))
-                    Text("Exit Story")
-                        .font(.system(size: 13, weight: .light))
+                    Text(loc.t("story.exit"))
+                        .font(.system(size: 13, weight: .medium))
                 }
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundColor(.white.opacity(0.82))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TerraPressStyle())
 
             Spacer()
 
@@ -216,19 +235,28 @@ struct StoryNavBar: View {
 
             Spacer()
 
-            // Progress
-            HStack(spacing: 6) {
-                ForEach(0..<totalScenes, id: \.self) { i in
-                    Capsule()
-                        .fill(i <= sceneIndex ? character.challenge.color : Color.white.opacity(0.15))
-                        .frame(width: i == sceneIndex ? 24 : 8, height: 4)
-                        .animation(.spring(duration: 0.3), value: sceneIndex)
+            HStack(spacing: 14) {
+                Text("+\(score)")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(character.challenge.color)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(character.challenge.color.opacity(0.16))
+                    .cornerRadius(4)
+
+                HStack(spacing: 6) {
+                    ForEach(0..<totalScenes, id: \.self) { i in
+                        Capsule()
+                            .fill(i <= sceneIndex ? character.challenge.color : Color.white.opacity(0.28))
+                            .frame(width: i == sceneIndex ? 24 : 8, height: 5)
+                            .animation(.spring(duration: 0.3), value: sceneIndex)
+                    }
                 }
             }
         }
         .padding(.horizontal, 32)
         .padding(.vertical, 16)
-        .background(Color.black.opacity(0.3))
+        .background(TerraColor.hudBar)
     }
 }
 
@@ -318,8 +346,10 @@ struct SceneIllustration: View {
 struct ChoiceButton: View {
     let choice: StoryChoice
     let challengeColor: Color
+    var shortcutIndex: Int = 1
     let action: () -> Void
 
+    @ObservedObject private var a11y = AccessibilitySettings.shared
     @State private var isHovered = false
 
     var body: some View {
@@ -335,16 +365,25 @@ struct ChoiceButton: View {
                     )
 
                 Text(choice.text)
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundColor(.white.opacity(0.9))
+                    .font(.system(size: 14 * a11y.textSizeMultiplier, weight: .regular))
+                    .foregroundColor(.white.opacity(0.95))
                     .multilineTextAlignment(.leading)
-                    .lineLimit(3)
+                    .lineLimit(4)
 
                 Spacer()
 
+                Text("\(shortcutIndex)")
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.55))
+                    .frame(width: 18, height: 18)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 3)
+                            .stroke(Color.white.opacity(0.28), lineWidth: 1)
+                    )
+
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12))
-                    .foregroundColor(.white.opacity(0.3))
+                    .foregroundColor(.white.opacity(0.5))
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -355,14 +394,15 @@ struct ChoiceButton: View {
                         : Color.white.opacity(0.04))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
-                            .stroke(isHovered ? challengeColor.opacity(0.4) : Color.white.opacity(0.08), lineWidth: 1)
+                            .stroke(isHovered ? challengeColor.opacity(0.55) : Color.white.opacity(0.16), lineWidth: 1)
                     )
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TerraPressStyle())
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.spring(duration: 0.2), value: isHovered)
         .onHover { isHovered = $0 }
+        .keyboardShortcut(KeyEquivalent(Character("\(shortcutIndex)")), modifiers: [])
     }
 }
 
@@ -371,35 +411,44 @@ struct ChoiceButton: View {
 struct OutcomeView: View {
     let choice: StoryChoice
     let challengeColor: Color
+    @ObservedObject private var loc = LocalizationManager.shared
+    @ObservedObject private var a11y = AccessibilitySettings.shared
+    @State private var appeared = false
 
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 12) {
                 Image(systemName: choice.impactScore > 5 ? "star.fill" : "circle.fill")
                     .foregroundColor(choice.impactScore > 5 ? .yellow : challengeColor)
-                Text("Outcome")
+                Text(loc.t("story.outcome_label"))
                     .font(.system(size: 13, weight: .semibold))
                     .tracking(2)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(.white.opacity(0.78))
             }
 
             Text(choice.outcome)
-                .font(.system(size: 15, weight: .light, design: .serif))
-                .foregroundColor(.white.opacity(0.85))
+                .font(.system(size: 15 * a11y.textSizeMultiplier, weight: a11y.highContrastMode ? .regular : .light, design: .serif))
+                .foregroundColor(.white.opacity(0.92))
                 .lineSpacing(6)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 600)
 
-            // Impact score
             HStack(spacing: 8) {
                 Image(systemName: "plus.circle.fill")
                     .foregroundColor(challengeColor)
-                Text("+\(choice.impactScore) Impact Points")
-                    .font(.system(size: 13, weight: .semibold))
+                Text(loc.t("story.impact_gained", "\(choice.impactScore)"))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(challengeColor)
             }
+            .scaleEffect(appeared ? 1.0 : 0.86)
+            .opacity(appeared ? 1.0 : 0)
         }
         .padding(.horizontal, 120)
+        .onAppear {
+            withAnimation(TerraAnimation.resolved(TerraAnimation.spring)) {
+                appeared = true
+            }
+        }
     }
 }
 
@@ -430,31 +479,31 @@ struct ChapterCompletionView: View {
             .opacity(appeared ? 1.0 : 0)
 
             VStack(spacing: 12) {
-                Text("Story Complete")
+                Text(LocalizationManager.shared.t("story.complete_title"))
                     .font(.system(size: 36, weight: .ultraLight, design: .serif))
                     .foregroundColor(.white)
 
-                Text("\(character.name)'s story has been heard.")
-                    .font(.system(size: 17, weight: .light))
-                    .foregroundColor(.white.opacity(0.7))
+                Text(LocalizationManager.shared.t("story.complete_subtitle", character.name))
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundColor(.white.opacity(0.82))
             }
             .opacity(appeared ? 1.0 : 0)
             .offset(y: appeared ? 0 : 20)
 
             // Score card
             VStack(spacing: 8) {
-                Text("YOUR IMPACT")
+                Text(LocalizationManager.shared.t("story.impact_label"))
                     .font(.system(size: 11, weight: .semibold))
                     .tracking(4)
-                    .foregroundColor(.white.opacity(0.4))
+                    .foregroundColor(.white.opacity(0.62))
 
                 Text("\(score)")
                     .font(.system(size: 64, weight: .ultraLight))
                     .foregroundColor(character.challenge.color)
 
-                Text("points earned")
-                    .font(.system(size: 14, weight: .light))
-                    .foregroundColor(.white.opacity(0.5))
+                Text(LocalizationManager.shared.t("story.impact_unit"))
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(.white.opacity(0.7))
             }
             .padding(32)
             .background(Color.white.opacity(0.04))
@@ -466,15 +515,15 @@ struct ChapterCompletionView: View {
                 .opacity(appeared ? 1.0 : 0)
 
             Button(action: onContinue) {
-                Text(isLastStory ? "You have heard every story." : "Return to World Map")
-                    .font(.system(size: 15, weight: .medium))
+                Text(isLastStory ? LocalizationManager.shared.t("story.last_story") : LocalizationManager.shared.t("story.return"))
+                    .font(.system(size: 15, weight: .semibold))
                     .tracking(2)
                     .foregroundColor(.black)
                     .frame(width: 280, height: 50)
                     .background(character.challenge.color)
                     .cornerRadius(6)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TerraPressStyle())
             .opacity(appeared ? 1.0 : 0)
 
             Spacer()
@@ -492,14 +541,14 @@ struct RealWorldDataCard: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Text("REAL WORLD CONTEXT")
+            Text(LocalizationManager.shared.t("story.real_world"))
                 .font(.system(size: 10, weight: .semibold))
                 .tracking(3)
-                .foregroundColor(.white.opacity(0.3))
+                .foregroundColor(.white.opacity(0.62))
 
             Text(realWorldFact)
-                .font(.system(size: 13, weight: .light))
-                .foregroundColor(.white.opacity(0.65))
+                .font(.system(size: 13, weight: .regular))
+                .foregroundColor(.white.opacity(0.82))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
                 .frame(maxWidth: 480)
